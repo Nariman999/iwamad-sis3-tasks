@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "iwamad-sis3-tasks",
+    "slug": "iwamad-sis3-tasks",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "iwamadsis3tasks",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "web": {
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "baseUrl": "/iwamad-sis3-tasks"
+    }
+  }
+}
