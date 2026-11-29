@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -121,6 +122,39 @@ function TaskRow({ task, onOpen, onToggleDone, onDelete }: TaskRowProps): React.
 export default function TaskListScreen(): React.JSX.Element {
   const router = useRouter();
   const { tasks, deleteTask, toggleTaskDone } = useTasks();
+  const handledWebPathRef = useRef(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || handledWebPathRef.current) {
+      return;
+    }
+    handledWebPathRef.current = true;
+
+    const rawPathname = window.location.pathname || '/';
+    const basePath = '/iwamad-sis3-tasks';
+    const normalizedPath = rawPathname.startsWith(basePath)
+      ? rawPathname.slice(basePath.length) || '/'
+      : rawPathname;
+
+    const cleanPath = normalizedPath.replace(/\/+$/, '') || '/';
+    if (cleanPath === '/' || cleanPath === '') {
+      return;
+    }
+
+    if (cleanPath === '/new') {
+      router.replace('/new');
+      return;
+    }
+
+    const taskMatch = cleanPath.match(/^\/tasks\/(\d+)$/);
+    if (taskMatch) {
+      const numericId = Number(taskMatch[1]);
+      router.replace(`/tasks/${numericId}`);
+      return;
+    }
+
+    router.replace('/+not-found');
+  }, [router]);
 
   const handleOpenTask = (id: number): void => {
     router.push(`/tasks/${id}`);
