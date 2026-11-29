@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FlatList,
   Platform,
@@ -25,6 +25,31 @@ function getPriorityColors(priority: TaskPriority): { bg: string; text: string }
     return { bg: '#FEF3C7', text: '#B45309' };
   }
   return { bg: '#EDE9FE', text: '#5B21B6' };
+}
+
+function getWebRouteKind(): 'home' | 'new' | { taskId: number } | 'not-found' {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    return 'home';
+  }
+
+  const rawPathname = window.location.pathname || '/';
+  const basePath = '/iwamad-sis3-tasks';
+  const withoutBase = rawPathname.startsWith(basePath)
+    ? rawPathname.slice(basePath.length) || '/'
+    : rawPathname;
+
+  const cleanPath = withoutBase.replace(/\/+$/, '') || '/';
+  if (cleanPath === '/' || cleanPath === '') {
+    return 'home';
+  }
+  if (cleanPath === '/new') {
+    return 'new';
+  }
+  const taskMatch = cleanPath.match(/^\/tasks\/(\d+)$/);
+  if (taskMatch) {
+    return { taskId: Number(taskMatch[1]) };
+  }
+  return 'not-found';
 }
 
 interface TaskRowProps {
@@ -122,43 +147,56 @@ function TaskRow({ task, onOpen, onToggleDone, onDelete }: TaskRowProps): React.
 export default function TaskListScreen(): React.JSX.Element {
   const router = useRouter();
   const { tasks, deleteTask, toggleTaskDone } = useTasks();
-  const handledWebPathRef = useRef(false);
+  const [routeKind, setRouteKind] = useState<'home' | 'new' | { taskId: number } | 'not-found'>(() =>
+    getWebRouteKind()
+  );
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || handledWebPathRef.current) {
-      return;
-    }
-    handledWebPathRef.current = true;
+    const resolved = getWebRouteKind();
+    setRouteKind(resolved);
 
-    const rawPathname = window.location.pathname || '/';
-    const basePath = '/iwamad-sis3-tasks';
-    const normalizedPath = rawPathname.startsWith(basePath)
-      ? rawPathname.slice(basePath.length) || '/'
-      : rawPathname;
-
-    const cleanPath = normalizedPath.replace(/\/+$/, '') || '/';
-    if (cleanPath === '/' || cleanPath === '') {
+    if (Platform.OS !== 'web') {
       return;
     }
 
     const timer = setTimeout(() => {
-      if (cleanPath === '/new') {
+      if (resolved === 'new') {
         router.replace('/new');
-        return;
+      } else if (typeof resolved === 'object' && 'taskId' in resolved) {
+        router.replace(`/tasks/${resolved.taskId}`);
       }
-
-      const taskMatch = cleanPath.match(/^\/tasks\/(\d+)$/);
-      if (taskMatch) {
-        const numericId = Number(taskMatch[1]);
-        router.replace(`/tasks/${numericId}`);
-        return;
-      }
-
-      router.replace('/+not-found');
     }, 0);
 
     return () => clearTimeout(timer);
   }, [router]);
+
+  if (routeKind === 'not-found') {
+    return (
+      <View style={styles.notFoundContainer}>
+        <Text style={styles.notFoundCode}>404</Text>
+        <Text style={styles.notFoundTitle}>Page Not Found</Text>
+        <Text style={styles.notFoundSubtitle}>
+          The requested page does not exist on this site.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (Platform.OS === 'web' && typeof window !== 'undefined') {
+              window.history.replaceState(null, '', '/iwamad-sis3-tasks/');
+            }
+            setRouteKind('home');
+            router.replace('/');
+          }}
+          style={({ pressed }) => [
+            styles.addButton,
+            pressed && styles.pressedDark,
+          ]}
+        >
+          <Text style={styles.addButtonText}>Back to My Tasks</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   const handleOpenTask = (id: number): void => {
     router.push(`/tasks/${id}`);
@@ -214,6 +252,30 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F6F5FB',
+  },
+  notFoundContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: '#FFFFFF',
+    gap: 10,
+  },
+  notFoundCode: {
+    fontSize: 44,
+    fontWeight: '800',
+    color: '#5B21B6',
+  },
+  notFoundTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  notFoundSubtitle: {
+    fontSize: 15,
+    color: '#4B5563',
+    textAlign: 'center',
+    marginBottom: 10,
   },
   topBar: {
     paddingHorizontal: 16,
