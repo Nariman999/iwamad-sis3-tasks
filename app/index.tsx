@@ -141,19 +141,23 @@ export default function TaskListScreen(): React.JSX.Element {
       return;
     }
 
-    if (cleanPath === '/new') {
-      router.replace('/new');
-      return;
-    }
+    const timer = setTimeout(() => {
+      if (cleanPath === '/new') {
+        router.replace('/new');
+        return;
+      }
 
-    const taskMatch = cleanPath.match(/^\/tasks\/(\d+)$/);
-    if (taskMatch) {
-      const numericId = Number(taskMatch[1]);
-      router.replace(`/tasks/${numericId}`);
-      return;
-    }
+      const taskMatch = cleanPath.match(/^\/tasks\/(\d+)$/);
+      if (taskMatch) {
+        const numericId = Number(taskMatch[1]);
+        router.replace(`/tasks/${numericId}`);
+        return;
+      }
 
-    router.replace('/+not-found');
+      router.replace('/+not-found');
+    }, 0);
+
+    return () => clearTimeout(timer);
   }, [router]);
 
   const handleOpenTask = (id: number): void => {
