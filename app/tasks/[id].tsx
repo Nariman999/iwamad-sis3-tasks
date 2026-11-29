@@ -9,17 +9,22 @@ export default function TaskDetailScreen(): React.JSX.Element {
   const { getTaskById, deleteTask, toggleTaskDone } = useTasks();
 
   const numericId = Number(id);
-  const isValidId = typeof id === 'string' && id.trim() !== '' && Number.isFinite(numericId);
+  const isValidId =
+    typeof id === 'string' &&
+    /^\d+$/.test(id.trim()) &&
+    Number.isSafeInteger(numericId) &&
+    numericId > 0;
   const task = isValidId ? getTaskById(numericId) : undefined;
 
   if (!task) {
     return (
       <View style={styles.container}>
-        <Stack.Screen options={{ title: 'Task Not Found' }} />
+        <Stack.Screen options={{ title: '404 Not Found' }} />
         <View style={styles.card}>
-          <Text style={styles.notFoundTitle}>Task not found</Text>
+          <Text style={styles.notFoundCode}>404</Text>
+          <Text style={styles.notFoundTitle}>Not Found</Text>
           <Text style={styles.notFoundText}>
-            No task matches &ldquo;{id ?? 'unknown'}&rdquo;. It may have been deleted or does not exist.
+            No task found for &ldquo;{id ?? 'unknown'}&rdquo;. The requested route or task does not exist.
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -145,6 +150,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: '#374151',
+  },
+  notFoundCode: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: '#DC2626',
   },
   notFoundTitle: {
     fontSize: 20,
